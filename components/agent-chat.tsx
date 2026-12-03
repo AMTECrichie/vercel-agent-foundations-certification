@@ -1,21 +1,17 @@
 "use client";
 
-/**
- * Welcome! This is the chat panel you will edit for the workshop!
- *
- * During the workshop you'll connect it to a real agent: swap the
- * local `useState` for `useChat` from the AI SDK, point the form
- * at `sendMessage`, and render each message's `parts` inside
- * `<ConversationContent>`.
- *
- * Workshop docs: https://agent-foundations-certification.vercel.app/docs/chat-agent
- */
+import { useChat } from "@ai-sdk/react";
 import { useState } from "react";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+} from "@/components/ai-elements/message";
 import {
   PromptInput,
   PromptInputBody,
@@ -29,12 +25,41 @@ import {
 export function AgentChat() {
   const [input, setInput] = useState("");
 
-  const handleSubmit = (message: PromptInputMessage) => {};
+  const { messages, error, sendMessage, status } = useChat();
+
+  const handleSubmit = (_message: PromptInputMessage) => {
+    const text = input.trim();
+    if (!text) return;
+    sendMessage({ text });
+    setInput("");
+  };
+
+  if (error) return <div>{error.message}</div>;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
-        <ConversationContent>{null}</ConversationContent>
+        <ConversationContent>
+          {messages.map((message) =>
+            message.parts.map((part, index) => {
+              switch (part.type) {
+                case "text":
+                  return (
+                    <Message
+                      key={`${message.id}-${index}`}
+                      from={message.role}
+                    >
+                      <MessageContent>
+                        <MessageResponse>{part.text}</MessageResponse>
+                      </MessageContent>
+                    </Message>
+                  );
+                default:
+                  return null;
+              }
+            }),
+          )}
+        </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
@@ -43,13 +68,16 @@ export function AgentChat() {
           <PromptInputBody>
             <PromptInputTextarea
               value={input}
-              onChange={(e) => setInput(e.currentTarget.value)}
+              onChange={(event) => setInput(event.currentTarget.value)}
               placeholder="Ask the agent"
             />
           </PromptInputBody>
           <PromptInputFooter>
             <PromptInputTools />
-            <PromptInputSubmit status="ready" disabled={!input.trim()} />
+            <PromptInputSubmit
+              status={status}
+              disabled={!input.trim() || status !== "ready"}
+            />
           </PromptInputFooter>
         </PromptInput>
       </div>
