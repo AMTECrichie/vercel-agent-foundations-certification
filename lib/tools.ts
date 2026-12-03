@@ -12,6 +12,7 @@ import {
   getProductStock,
   getProducts,
 } from "@/lib/api";
+import { createOrGetSandbox, SANDBOX_NAME } from "@/lib/sandbox";
 import { returnFlow } from "@/lib/workflows/return-flow";
 
 export const searchProducts = tool({
@@ -308,5 +309,22 @@ export const getSalesAnalytics = tool({
         err instanceof ApiRequestError ? err.message : "Unknown error";
       return { count: 0, sales: [], error: message };
     }
+  },
+});
+
+export const bash = tool({
+  description: "Run a bash command in the sandbox environment",
+  inputSchema: z.object({
+    command: z.string().describe("The bash command to run"),
+  }),
+  execute: async ({ command }) => {
+    "use step";
+    const sandbox = await createOrGetSandbox(SANDBOX_NAME);
+    const result = await sandbox.runCommand("bash", ["-lc", command]);
+    return {
+      stdout: await result.stdout(),
+      stderr: await result.stderr(),
+      exitCode: result.exitCode,
+    };
   },
 });
