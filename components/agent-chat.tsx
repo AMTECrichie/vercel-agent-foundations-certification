@@ -21,11 +21,15 @@ import {
   PromptInputTextarea,
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
+import type { ShoppingAgentUIMessage } from "@/lib/agent";
+import { AgentProductCard } from "@/components/agent-product-card";
+import { AgentProductList } from "@/components/agent-product-list";
 
 export function AgentChat() {
   const [input, setInput] = useState("");
 
-  const { messages, error, sendMessage, status } = useChat();
+  const { messages, error, sendMessage, status } =
+    useChat<ShoppingAgentUIMessage>();
 
   const handleSubmit = (_message: PromptInputMessage) => {
     const text = input.trim();
@@ -53,6 +57,20 @@ export function AgentChat() {
                         <MessageResponse>{part.text}</MessageResponse>
                       </MessageContent>
                     </Message>
+                  );
+                case "tool-searchProducts":
+                  return (
+                    <AgentProductList
+                      key={`${message.id}-${index}`}
+                      invocation={part}
+                    />
+                  );
+                case "tool-getProductDetails":
+                  return (
+                    <AgentProductCard
+                      key={`${message.id}-${index}`}
+                      invocation={part}
+                    />
                   );
                 default:
                   return null;
