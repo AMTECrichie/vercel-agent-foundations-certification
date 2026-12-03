@@ -1,14 +1,18 @@
-import { createAgentUIStreamResponse } from "ai";
-import { shoppingAgent } from "@/lib/agent";
+import { createModelCallToUIChunkTransform } from "@ai-sdk/workflow";
+import { createUIMessageStreamResponse, type UIMessage } from "ai";
+import { start } from "workflow/api";
+import { chatFlow } from "@/lib/workflows/chat-flow";
 
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  const { messages } = await req.json();
+  const { messages }: { messages: UIMessage[] } = await req.json();
+  const run = await start(chatFlow, [messages]);
 
-  return createAgentUIStreamResponse({
-    agent: shoppingAgent,
-    uiMessages: messages,
-    abortSignal: req.signal,
+  return createUIMessageStreamResponse({
+    stream: run.readable.pipeThrough(createModelCallToUIChunkTransform()),
+    headers: {
+      "x-workflow-run-id": run.runId,
+    },
   });
 }

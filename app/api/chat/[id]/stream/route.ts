@@ -1,13 +1,28 @@
-/**
- * This is where we'll add a route for resuming a stream for an agent chat.
- *
- * During the workshop you will wire this up in the Workflows chapter.
- *
- * Workshop docs: https://agent-foundations-certification.vercel.app/docs/workflows
- */
+import { createModelCallToUIChunkTransform } from "@ai-sdk/workflow";
+import { createUIMessageStreamResponse } from "ai";
+import { getRun } from "workflow/api";
 
-export const POST = async () =>
-  new Response(
-    "Not implemented yet — finish the chat-agent workshop step to enable this route.",
-    { status: 501 },
-  );
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const startIndexParam = new URL(request.url).searchParams.get("startIndex");
+  const startIndex = startIndexParam
+    ? Number.parseInt(startIndexParam, 10)
+    : undefined;
+
+  const run = getRun(id);
+  const source = run.getReadable({
+    startIndex: Number.isNaN(startIndex) ? undefined : startIndex,
+  });
+  const tailIndex = await source.getTailIndex();
+
+  return createUIMessageStreamResponse({
+    stream: source.pipeThrough(createModelCallToUIChunkTransform()),
+    headers: {
+      "x-workflow-run-id": id,
+      "x-workflow-stream-tail-index": String(tailIndex),
+    },
+  });
+}
